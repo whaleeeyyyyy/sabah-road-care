@@ -1,5 +1,8 @@
 import { useState, useEffect } from 'react';
 
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
+
 const useBackendStatus = () => {
   const [isConnected, setIsConnected] = useState(false);
   const [isChecking, setIsChecking] = useState(true);
@@ -8,7 +11,7 @@ const useBackendStatus = () => {
     const checkBackendStatus = async () => {
       try {
         setIsChecking(true);
-        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/health`, {
+        const response = await fetch(`${API_BASE_URL}/health`, {
           method: 'GET',
           timeout: 5000, // 5 second timeout
         });

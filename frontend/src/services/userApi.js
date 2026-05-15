@@ -1,6 +1,8 @@
 import axios from "axios";
+import { demoUser } from "./demoData";
+import { API_BASE_URL, isDemoMode, wait } from "./demoMode";
 
-const API_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
+const API_URL = API_BASE_URL;
 
 // Create axios instance
 const api = axios.create({
@@ -22,6 +24,18 @@ export const signUp = async (
     throw new Error("Passwords do not match");
   }
 
+  if (isDemoMode()) {
+    await wait(700);
+    return {
+      message: "Demo account created successfully",
+      user: {
+        ...demoUser,
+        email,
+        full_name: fullName,
+      },
+    };
+  }
+
   const response = await api.post("api/users/register", {
     email,
     full_name: fullName,
@@ -34,6 +48,23 @@ export const signUp = async (
 
 // --- Sign In ---
 export const signIn = async (email, password) => {
+  if (isDemoMode()) {
+    await wait(600);
+    const demoToken = "demo-token";
+    localStorage.setItem("token", demoToken);
+    localStorage.setItem("authToken", demoToken);
+
+    return {
+      access_token: demoToken,
+      token_type: "bearer",
+      user: {
+        ...demoUser,
+        email,
+        full_name: email.split("@")[0] || demoUser.full_name,
+      },
+    };
+  }
+
   // FastAPI OAuth2 expects "username" not "email"
   const params = new URLSearchParams();
   params.append("username", email);
@@ -51,6 +82,11 @@ export const signIn = async (email, password) => {
 
 // --- Get Current User ---
 export const getCurrentUser = async () => {
+  if (isDemoMode()) {
+    await wait(300);
+    return demoUser;
+  }
+
   const token = localStorage.getItem("token");
   if (!token) throw new Error("No token found. Please sign in.");
 
@@ -64,10 +100,16 @@ export const getCurrentUser = async () => {
 // --- Logout ---
 export const logout = () => {
   localStorage.removeItem("token");
+  localStorage.removeItem("authToken");
 };
 
 // --- Get My Profile ---
 export const getMyProfile = async () => {
+  if (isDemoMode()) {
+    await wait(300);
+    return demoUser;
+  }
+
   const token = localStorage.getItem("token");
   if (!token) throw new Error("No token found. Please sign in.");
 
@@ -80,6 +122,11 @@ export const getMyProfile = async () => {
 
 // --- Upload Profile Picture ---
 export const uploadProfilePicture = async (file) => {
+  if (isDemoMode()) {
+    await wait(500);
+    return { profile_picture: URL.createObjectURL(file) };
+  }
+
   const token = localStorage.getItem("token");
   if (!token) throw new Error("No token found. Please sign in.");
 
@@ -98,6 +145,11 @@ export const uploadProfilePicture = async (file) => {
 
 // --- Delete Profile Picture ---
 export const deleteProfilePicture = async () => {
+  if (isDemoMode()) {
+    await wait(300);
+    return { message: "Profile picture deleted successfully" };
+  }
+
   const token = localStorage.getItem("token");
   if (!token) throw new Error("No token found. Please sign in.");
 
@@ -110,6 +162,16 @@ export const deleteProfilePicture = async () => {
 
 // --- Update Profile ---
 export const updateProfile = async (data) => {
+  if (isDemoMode()) {
+    await wait(600);
+    return {
+      ...demoUser,
+      ...data,
+      full_name: data.full_name || demoUser.full_name,
+      email: data.email || demoUser.email,
+    };
+  }
+
   const token = localStorage.getItem("token");
   if (!token) throw new Error("No token found. Please sign in.");
 

@@ -1,11 +1,8 @@
 import axios from "axios";
+import { demoChartsData, demoDashboardStats } from "./demoData";
+import { API_BASE_URL, isDemoMode, wait } from "./demoMode";
 
 // Ensure the base URL matches the backend's URL
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000"; // Updated to match backend
-
-const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === "false";
-
 const api2 = axios.create({
   baseURL: API_BASE_URL,
   timeout: 30000, // 30 seconds for file uploads
@@ -34,17 +31,9 @@ api2.interceptors.response.use(
 
 export const dashboardAPI = {
   getDashboardStats: async (filters = {}) => {
-    if (DEMO_MODE) {
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      const baseStats = {
-        totalCases: 45 + Math.floor(Math.random() * 20),
-        underReview: 12 + Math.floor(Math.random() * 8),
-        approved: 15 + Math.floor(Math.random() * 10),
-        inProgress: 8 + Math.floor(Math.random() * 7),
-        completed: 6 + Math.floor(Math.random() * 4),
-        rejected: 4 + Math.floor(Math.random() * 3),
-      };
-      return { data: baseStats };
+    if (isDemoMode()) {
+      await wait(700);
+      return { data: demoDashboardStats };
     }
 
     // Remove empty/null/undefined values from filters
@@ -64,23 +53,8 @@ export const dashboardAPI = {
   },
 
   getChartsData: async (filters = {}) => {
-    if (DEMO_MODE) {
-      await new Promise((resolve) => setTimeout(resolve, 800));
-      const demoChartsData = {
-        pieData: [
-          { name: "Low", value: 25, color: "#82ca9d" },
-          { name: "Medium", value: 35, color: "#ffc658" },
-          { name: "High", value: 25, color: "#ff7c7c" },
-        ],
-        trendData: [
-          { month: "Jan", cases: 20 },
-          { month: "Feb", cases: 35 },
-          { month: "Mar", cases: 45 },
-          { month: "Apr", cases: 50 },
-          { month: "May", cases: 60 },
-          { month: "Jun", cases: 65 },
-        ],
-      };
+    if (isDemoMode()) {
+      await wait(600);
       return { data: demoChartsData };
     }
 
@@ -102,9 +76,9 @@ export const dashboardAPI = {
 
   // Added the missing report count endpoint
   getReportCount: async (filters = {}) => {
-    if (DEMO_MODE) {
-      await new Promise((resolve) => setTimeout(resolve, 500));
-      return { data: { number_of_cases: 45 + Math.floor(Math.random() * 20) } };
+    if (isDemoMode()) {
+      await wait(400);
+      return { data: { number_of_cases: demoDashboardStats.totalCases } };
     }
 
     // Remove empty/null/undefined values from filters
@@ -123,9 +97,9 @@ export const dashboardAPI = {
   },
 
   exportDashboard: async (format = "pdf") => {
-    if (DEMO_MODE) {
-      await new Promise((resolve) => setTimeout(resolve, 2000));
-      const csvContent = `Report Type,Count\nTotal Cases,45\nUnder Review,12\nApproved,15\nIn Progress,8\nCompleted,6\nRejected,4`;
+    if (isDemoMode()) {
+      await wait(1000);
+      const csvContent = `Report Type,Count\nTotal Cases,${demoDashboardStats.totalCases}\nUnder Review,${demoDashboardStats.underReview}\nApproved,${demoDashboardStats.approved}\nIn Progress,${demoDashboardStats.inProgress}\nCompleted,${demoDashboardStats.completed}\nRejected,${demoDashboardStats.rejected}`;
       const blob = new Blob([csvContent], { type: "text/csv" });
       return { data: blob };
     }

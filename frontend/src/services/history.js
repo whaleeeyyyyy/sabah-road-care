@@ -1,9 +1,11 @@
 // src/services/history.js
 import axios from "axios";
+import { demoReports } from "./demoData";
+import { API_BASE_URL, isDemoMode, wait } from "./demoMode";
 
 // Create an Axios instance
 const api = axios.create({
-  baseURL: "http://127.0.0.1:8000", // Your FastAPI backend URL
+  baseURL: API_BASE_URL,
 });
 
 // Attach token dynamically before each request
@@ -24,6 +26,27 @@ api.interceptors.request.use(
  * @returns {Promise<Object>} Response with reports array and metadata
  */
 export const getUserReports = async (filters = {}) => {
+  if (isDemoMode()) {
+    await wait(700);
+
+    let reports = [...demoReports];
+    if (filters.status_filter) {
+      reports = reports.filter((report) => report.status === filters.status_filter);
+    }
+    if (filters.district_filter) {
+      reports = reports.filter(
+        (report) => report.district === filters.district_filter
+      );
+    }
+    if (filters.severity_filter) {
+      reports = reports.filter(
+        (report) => report.severity === filters.severity_filter
+      );
+    }
+
+    return { reports };
+  }
+
   try {
     const response = await api.get("/api/user/reports", {
       params: filters,
@@ -44,6 +67,18 @@ export const getUserReports = async (filters = {}) => {
  * @returns {Promise<Object>} AI analysis results
  */
 export const generateAIAnalysis = async (caseId) => {
+  if (isDemoMode()) {
+    await wait(900);
+    const report = demoReports.find((item) => item.case_id === caseId);
+    return {
+      case_id: caseId,
+      base_severity: report?.severity || "Medium",
+      final_priority: report?.priority || "Medium",
+      analysis_details:
+        "Demo AI analysis suggests this case should be prioritized based on road damage visibility and traffic impact.",
+    };
+  }
+
   try {
     const response = await api.post(`/api/${caseId}/analyze`);
     return response.data;
@@ -62,6 +97,11 @@ export const generateAIAnalysis = async (caseId) => {
  * @returns {Promise<Object>} Detailed report information
  */
 export const getReportDetails = async (caseId) => {
+  if (isDemoMode()) {
+    await wait(400);
+    return demoReports.find((report) => report.case_id === caseId) || null;
+  }
+
   try {
     console.log(`📋 API Call: getReportDetails for case ${caseId}`);
 
@@ -83,6 +123,15 @@ export const getReportDetails = async (caseId) => {
  * @returns {Promise<Object>} Analysis status summary
  */
 export const getAnalysisStatus = async () => {
+  if (isDemoMode()) {
+    await wait(300);
+    return {
+      total_reports: demoReports.length,
+      analyzed_reports: demoReports.filter((report) => report.ai_analysis_details)
+        .length,
+    };
+  }
+
   try {
     console.log("📊 API Call: getAnalysisStatus");
 

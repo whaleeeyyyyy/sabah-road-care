@@ -1,9 +1,11 @@
 // src/services/homepageApi.js
 import axios from "axios";
+import { demoReports } from "./demoData";
+import { API_BASE_URL, isDemoMode, wait } from "./demoMode";
 
 // Create an Axios instance
 const api = axios.create({
-  baseURL: "http://127.0.0.1:8000/api", // Your FastAPI backend URL
+  baseURL: `${API_BASE_URL}/api`,
 });
 
 // Attach token dynamically before each request
@@ -22,6 +24,23 @@ api.interceptors.request.use(
  * ✅ Submit a new pothole report
  */
 export const submitReport = async (formData, token) => {
+  if (isDemoMode()) {
+    await wait(900);
+    return {
+      success: true,
+      message: "Report submitted successfully in demo mode.",
+      report: {
+        case_id: `SRC-DEMO-${Date.now()}`,
+        district: formData.get?.("district") || "Kota Kinabalu",
+        status: "Under Review",
+        severity: "Medium",
+        priority: "High",
+        description: formData.get?.("description") || "Demo report submission",
+        date_created: new Date().toISOString(),
+      },
+    };
+  }
+
   try {
     const response = await api.post(`/report`, formData, {
       headers: {
@@ -42,6 +61,14 @@ export const submitReport = async (formData, token) => {
  * Backend returns: { success: true, reports: [...] }
  */
 export const getRecentSubmissions = async (token) => {
+  if (isDemoMode()) {
+    await wait();
+    return {
+      success: true,
+      reports: demoReports.slice(0, 3),
+    };
+  }
+
   try {
     const response = await api.get(`/recent-submissions`, {
       headers: { Authorization: `Bearer ${token}` },
@@ -57,6 +84,21 @@ export const getRecentSubmissions = async (token) => {
  * ✅ Check for duplicates before submission
  */
 export const checkDuplicates = async (latitude, longitude, token) => {
+  if (isDemoMode()) {
+    await wait(500);
+    const similarReports = demoReports.filter(
+      (report) =>
+        Math.abs(report.latitude - latitude) < 0.15 &&
+        Math.abs(report.longitude - longitude) < 0.15
+    );
+
+    return {
+      similar_reports_count: similarReports.length,
+      calculated_priority: similarReports.length > 1 ? "High" : "Medium",
+      nearby_reports: similarReports,
+    };
+  }
+
   try {
     const formData = new FormData();
     formData.append("latitude", latitude);
@@ -77,6 +119,15 @@ export const checkDuplicates = async (latitude, longitude, token) => {
  * Backend returns: { success: true, nearby_cases_count: 5, radius_km: 5 }
  */
 export const getNearbyReportsCount = async (lat, lng, radiusKm = 5) => {
+  if (isDemoMode()) {
+    await wait(400);
+    return demoReports.filter(
+      (report) =>
+        Math.abs(report.latitude - lat) < 0.2 &&
+        Math.abs(report.longitude - lng) < 0.2
+    ).length;
+  }
+
   try {
     const response = await api.get(`/nearby-reports`, {
       params: { lat, lng, radius_km: radiusKm },

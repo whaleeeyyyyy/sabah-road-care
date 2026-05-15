@@ -1,8 +1,10 @@
 import axios from "axios";
+import { demoUser } from "./demoData";
+import { API_BASE_URL, isDemoMode, wait } from "./demoMode";
 
 // Create an Axios instance
 const api = axios.create({
-  baseURL: "http://localhost:8000", // Replace with your FastAPI server URL
+  baseURL: API_BASE_URL,
 });
 
 // Add a request interceptor to attach tokens dynamically if needed
@@ -23,6 +25,11 @@ api.interceptors.request.use(
  * @returns {Promise<Object>} The user's profile data
  */
 export const getProfile = async () => {
+  if (isDemoMode()) {
+    await wait(300);
+    return demoUser;
+  }
+
   try {
     const response = await api.get("/profile/me");
     return response.data;
@@ -41,6 +48,11 @@ export const getProfile = async () => {
  * @returns {Promise<Object>} The response data containing the new profile picture URL
  */
 export const uploadProfilePicture = async (file) => {
+  if (isDemoMode()) {
+    await wait(500);
+    return { profile_picture: URL.createObjectURL(file) };
+  }
+
   try {
     const formData = new FormData();
     formData.append("file", file);
@@ -67,6 +79,11 @@ export const uploadProfilePicture = async (file) => {
  * @returns {Promise<Object>} The response data confirming deletion
  */
 export const deleteProfilePicture = async () => {
+  if (isDemoMode()) {
+    await wait(250);
+    return { message: "Profile picture deleted successfully" };
+  }
+
   try {
     const response = await api.delete("/profile/picture");
     return response.data;

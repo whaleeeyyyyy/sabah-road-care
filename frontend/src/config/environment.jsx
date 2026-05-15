@@ -36,15 +36,24 @@ const config = {
   },
 };
 
+export const getMissingConfig = () => {
+  const missingKeys = [];
+
+  if (!config.googleMaps.apiKey) {
+    missingKeys.push("VITE_GOOGLE_MAPS_API_KEY");
+  }
+
+  return missingKeys;
+};
+
+export const hasGoogleMapsConfig = () => Boolean(config.googleMaps.apiKey);
+
 // Validation function
 export const validateConfig = () => {
-  const requiredKeys = ['VITE_GOOGLE_MAPS_API_KEY'];
-
-  const missingKeys = requiredKeys.filter((key) => !import.meta.env[key]);
+  const missingKeys = getMissingConfig();
 
   if (missingKeys.length > 0) {
-    console.error("Missing required environment variables:", missingKeys);
-    return false;
+    console.warn("Optional environment variables are missing:", missingKeys);
   }
 
   return true;

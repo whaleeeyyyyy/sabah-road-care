@@ -2,7 +2,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Loader } from "@googlemaps/js-api-loader";
 import { toast } from "react-toastify";
-import config, { validateConfig } from "../../config/environment";
+import config, {
+  hasGoogleMapsConfig,
+  validateConfig,
+} from "../../config/environment";
 import "./MapPicker.css";
 
 const MapPicker = ({
@@ -21,19 +24,19 @@ const MapPicker = ({
   );
   const [address, setAddress] = useState("");
   const [isLoading, setIsLoading] = useState(true);
+  const mapsEnabled = hasGoogleMapsConfig();
 
   // Validate configuration on component mount
   useEffect(() => {
-    if (!validateConfig()) {
-      toast.error(
-        "Google Maps configuration is missing. Please check your environment variables."
-      );
-      return;
+    validateConfig();
+
+    if (!mapsEnabled) {
+      setIsLoading(false);
     }
-  }, []);
+  }, [mapsEnabled]);
 
   useEffect(() => {
-    if (!isVisible || !config.googleMaps.apiKey) return;
+    if (!isVisible || !mapsEnabled) return;
 
     const initializeMap = async () => {
       try {
@@ -119,7 +122,7 @@ const MapPicker = ({
     };
 
     initializeMap();
-  }, [isVisible]);
+  }, [isVisible, mapsEnabled, selectedLocation]);
 
   // Modified updateLocation function to accept mapInstance
   const updateLocation = (location, markerInstance, google, mapInstance) => {
@@ -236,6 +239,11 @@ const MapPicker = ({
   };
 
   const getCurrentLocation = () => {
+    if (!mapsEnabled) {
+      toast.info("Map preview is disabled until a Google Maps API key is set.");
+      return;
+    }
+
     if (!navigator.geolocation) {
       toast.error("Geolocation is not supported by this browser.");
       return;
@@ -276,6 +284,38 @@ const MapPicker = ({
       }
     );
   };
+
+  if (!mapsEnabled) {
+    return (
+      <div className={`map-picker-container ${embedded ? "embedded" : ""}`}>
+        <div
+          style={{
+            minHeight: embedded ? "320px" : "420px",
+            borderRadius: "16px",
+            border: "1px dashed #f59e0b",
+            background:
+              "linear-gradient(135deg, rgba(255,247,237,0.96), rgba(255,237,213,0.9))",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "24px",
+            textAlign: "center",
+          }}
+        >
+          <div style={{ maxWidth: "480px" }}>
+            <h3 style={{ marginBottom: "12px", color: "#9a3412" }}>
+              Map preview unavailable
+            </h3>
+            <p style={{ margin: 0, color: "#7c2d12", lineHeight: 1.6 }}>
+              Add <code>VITE_GOOGLE_MAPS_API_KEY</code> to enable the interactive
+              map. Until then, you can still work on the rest of the frontend
+              without starting the backend.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const handleConfirmLocation = () => {
     if (selectedLocation && address) {
